@@ -5,8 +5,8 @@
 #ifndef NIMBLE_CPP_L2CAPCHANNEL_H_
 #define NIMBLE_CPP_L2CAPCHANNEL_H_
 
-#include "syscfg/syscfg.h"
-#if CONFIG_BT_NIMBLE_ENABLED && MYNEWT_VAL(BLE_L2CAP_COC_MAX_NUM)
+#include "nimconfig.h"
+#if CONFIG_BT_ENABLED && CONFIG_BT_NIMBLE_L2CAP_COC_MAX_NUM
 
 # include "inttypes.h"
 # ifdef USING_NIMBLE_ARDUINO_HEADERS
@@ -22,13 +22,12 @@
 # undef max
 /**************************/
 
-# include "NimBLEUtils.h"
-
 # include <vector>
 # include <atomic>
 
 class NimBLEClient;
 class NimBLEL2CAPChannelCallbacks;
+struct NimBLETaskData;
 
 /**
  * @brief Encapsulates a L2CAP channel.
@@ -95,7 +94,7 @@ class NimBLEL2CAPChannel {
 
     // Runtime handling
     std::atomic<bool> stalled{false};
-    NimBLEUtils::TaskData*   m_pTaskData{nullptr};
+    NimBLETaskData*   m_pTaskData{nullptr};
 
     // Allocate / deallocate NimBLE memory pool
     bool setupMemPool();
@@ -131,5 +130,5 @@ class NimBLEL2CAPChannelCallbacks {
     virtual void onDisconnect(NimBLEL2CAPChannel* channel) {};
 };
 
-#endif // CONFIG_BT_NIMBLE_ENABLED && MYNEWT_VAL(BLE_L2CAP_COC_MAX_NUM)
+#endif // CONFIG_BT_ENABLED && CONFIG_BT_NIMBLE_L2CAP_COC_MAX_NUM
 #endif // NIMBLE_CPP_L2CAPCHANNEL_H_

@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2025 Ryan Powell <ryan@nable-embedded.io> and
+ * Copyright 2020-2026 Ryan Powell <ryan@nable-embedded.io> and
  * esp-nimble-cpp, NimBLE-Arduino contributors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -16,7 +16,7 @@
  */
 
 #include "NimBLEUUID.h"
-#if CONFIG_BT_NIMBLE_ENABLED
+#if CONFIG_BT_ENABLED
 
 # include "NimBLEUtils.h"
 # include "NimBLELog.h"
@@ -350,4 +350,4 @@ NimBLEUUID::operator std::string() const {
     return ble_uuid_to_str(&m_uuid.u, buf);
 } // operator std::string
 
-#endif /* CONFIG_BT_NIMBLE_ENABLED */
+#endif /* CONFIG_BT_ENABLED */

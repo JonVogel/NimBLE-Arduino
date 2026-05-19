@@ -24,7 +24,8 @@
 extern "C" {
 #endif
 
-struct os_mbuf;
+#include "nimble/porting/nimble/include/os/os_mempool.h"
+#include "nimble/porting/nimble/include/syscfg/syscfg.h"
 
 /* Init functions to be implemented for transport acting as HS/LL side */
 extern void ble_transport_ll_init(void);

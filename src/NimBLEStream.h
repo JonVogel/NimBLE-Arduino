@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2025 Ryan Powell <ryan@nable-embedded.io> and
+ * Copyright 2020-2026 Ryan Powell <ryan@nable-embedded.io> and
  * esp-nimble-cpp, NimBLE-Arduino contributors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -18,8 +18,8 @@
 #ifndef NIMBLE_CPP_STREAM_H
 #define NIMBLE_CPP_STREAM_H
 
-#include "syscfg/syscfg.h"
-#if CONFIG_BT_NIMBLE_ENABLED && (MYNEWT_VAL(BLE_ROLE_PERIPHERAL) || MYNEWT_VAL(BLE_ROLE_CENTRAL))
+#include "nimconfig.h"
+#if CONFIG_BT_NIMBLE_ENABLED && (CONFIG_BT_NIMBLE_ROLE_PERIPHERAL || CONFIG_BT_NIMBLE_ROLE_CENTRAL)
 
 # ifdef USING_NIMBLE_ARDUINO_HEADERS
 #  include "nimble/nimble/include/nimble/nimble_npl.h"
@@ -124,7 +124,7 @@ class NimBLEStream : public Stream {
 
     ByteRingBuffer*    m_txBuf{nullptr};
     ByteRingBuffer*    m_rxBuf{nullptr};
-    uint8_t            m_txChunkBuf[MYNEWT_VAL(BLE_ATT_PREFERRED_MTU)];
+    uint8_t            m_txChunkBuf[CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU];
     uint32_t           m_txBufSize{1024};
     uint32_t           m_rxBufSize{1024};
     ble_npl_event      m_txDrainEvent{};
@@ -135,7 +135,7 @@ class NimBLEStream : public Stream {
     bool               m_eventInitialized{false};
 };
 
-# if MYNEWT_VAL(BLE_ROLE_PERIPHERAL)
+# if CONFIG_BT_NIMBLE_ROLE_PERIPHERAL
 #  include "NimBLECharacteristic.h"
 
 class NimBLEStreamServer : public NimBLEStream {
@@ -191,9 +191,9 @@ class NimBLEStreamServer : public NimBLEStream {
     // Whether to delete the BLE service when end() is called; set to false if service is managed externally
     bool                  m_deleteSvcOnEnd{false};
 };
-# endif // BLE_ROLE_PERIPHERAL
+# endif // CONFIG_BT_NIMBLE_ROLE_PERIPHERAL
 
-# if MYNEWT_VAL(BLE_ROLE_CENTRAL)
+# if CONFIG_BT_NIMBLE_ROLE_CENTRAL
 #  include "NimBLERemoteCharacteristic.h"
 
 class NimBLEStreamClient : public NimBLEStream {
@@ -225,7 +225,7 @@ class NimBLEStreamClient : public NimBLEStream {
     NimBLERemoteCharacteristic*                 m_pChr{nullptr};
     NimBLERemoteCharacteristic::notify_callback m_userNotifyCallback{nullptr};
 };
-# endif // BLE_ROLE_CENTRAL
+# endif // CONFIG_BT_NIMBLE_ROLE_CENTRAL
 
-#endif // CONFIG_BT_NIMBLE_ENABLED && (MYNEWT_VAL(BLE_ROLE_PERIPHERAL) || MYNEWT_VAL(BLE_ROLE_CENTRAL))
+#endif // CONFIG_BT_NIMBLE_ENABLED && (CONFIG_BT_NIMBLE_ROLE_PERIPHERAL || CONFIG_BT_NIMBLE_ROLE_CENTRAL)
 #endif // NIMBLE_CPP_STREAM_H

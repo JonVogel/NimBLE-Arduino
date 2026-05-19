@@ -1,5 +1,3 @@
-#ifndef ESP_PLATFORM
-
 /*
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -18,6 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
+#ifndef ESP_PLATFORM
 
 /* for jrand48 */
 #define _XOPEN_SOURCE
@@ -25,7 +24,7 @@
 #include <stdint.h>
 #include <assert.h>
 #include <string.h>
-#include "syscfg/syscfg.h"
+#include "nimble/porting/nimble/include/syscfg/syscfg.h"
 #include "nimble/porting/nimble/include/os/os.h"
 #include "nimble/nimble/include/nimble/ble.h"
 #include "nimble/nimble/include/nimble/nimble_opt.h"
@@ -219,4 +218,4 @@ ble_ll_rand_init(void)
     return 0;
 }
 
-#endif /* ESP_PLATFORM */
+#endif

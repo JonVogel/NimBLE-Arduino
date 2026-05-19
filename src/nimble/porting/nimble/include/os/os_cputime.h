@@ -31,7 +31,7 @@
 extern "C" {
 #endif
 
-#include "syscfg/syscfg.h"
+#include "nimble/porting/nimble/include/syscfg/syscfg.h"
 #include "nimble/porting/nimble/include/hal/hal_timer.h"
 
 /*

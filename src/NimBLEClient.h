@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2025 Ryan Powell <ryan@nable-embedded.io> and
+ * Copyright 2020-2026 Ryan Powell <ryan@nable-embedded.io> and
  * esp-nimble-cpp, NimBLE-Arduino contributors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -18,8 +18,8 @@
 #ifndef NIMBLE_CPP_CLIENT_H_
 #define NIMBLE_CPP_CLIENT_H_
 
-#include "syscfg/syscfg.h"
-#if CONFIG_BT_NIMBLE_ENABLED && MYNEWT_VAL(BLE_ROLE_CENTRAL)
+#include "nimconfig.h"
+#if CONFIG_BT_ENABLED && CONFIG_BT_NIMBLE_ROLE_CENTRAL
 
 # ifdef USING_NIMBLE_ARDUINO_HEADERS
 #  include "nimble/nimble/host/include/host/ble_gap.h"
@@ -28,7 +28,6 @@
 # endif
 
 # include "NimBLEAddress.h"
-# include "NimBLEUtils.h"
 
 # include <stdint.h>
 # include <vector>
@@ -42,13 +41,14 @@ class NimBLEAdvertisedDevice;
 class NimBLEAttValue;
 class NimBLEClientCallbacks;
 class NimBLEConnInfo;
+struct NimBLETaskData;
 
 /**
  * @brief A model of a BLE client.
  */
 class NimBLEClient {
   public:
-# if MYNEWT_VAL(BLE_ROLE_OBSERVER)
+# if CONFIG_BT_NIMBLE_ROLE_OBSERVER
     bool connect(const NimBLEAdvertisedDevice* device,
                  bool                          deleteAttributes = true,
                  bool                          asyncConnect     = false,
@@ -96,7 +96,7 @@ class NimBLEClient {
                             const NimBLEAttValue& value,
                             bool                  response = false);
 
-# if MYNEWT_VAL(BLE_EXT_ADV)
+# if CONFIG_BT_NIMBLE_EXT_ADV
     void setConnectPhy(uint8_t phyMask);
 # endif
     bool updatePhy(uint8_t txPhysMask, uint8_t rxPhysMask, uint16_t phyOptions = 0);
@@ -155,7 +155,7 @@ class NimBLEClient {
     NimBLEAddress                     m_peerAddress;
     mutable int                       m_lastErr;
     int32_t                           m_connectTimeout;
-    mutable NimBLEUtils::TaskData*    m_pTaskData;
+    mutable NimBLETaskData*           m_pTaskData;
     std::vector<NimBLERemoteService*> m_svcVec;
     NimBLEClientCallbacks*            m_pClientCallbacks;
     uint16_t                          m_connHandle;
@@ -167,7 +167,7 @@ class NimBLEClient {
     bool                              m_connectCallbackPending;
     uint8_t                           m_connectFailRetryCount;
 
-# if MYNEWT_VAL(BLE_EXT_ADV)
+# if CONFIG_BT_NIMBLE_EXT_ADV
     uint8_t m_phyMask;
 # endif
     ble_gap_conn_params m_connParams;
@@ -266,5 +266,5 @@ class NimBLEClientCallbacks {
     virtual void onPhyUpdate(NimBLEClient* pClient, uint8_t txPhy, uint8_t rxPhy);
 };
 
-#endif // CONFIG_BT_NIMBLE_ENABLED && MYNEWT_VAL(BLE_ROLE_CENTRAL)
+#endif // CONFIG_BT_ENABLED && CONFIG_BT_NIMBLE_ROLE_CENTRAL
 #endif // NIMBLE_CPP_CLIENT_H_

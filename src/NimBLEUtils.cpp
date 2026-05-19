@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2025 Ryan Powell <ryan@nable-embedded.io> and
+ * Copyright 2020-2026 Ryan Powell <ryan@nable-embedded.io> and
  * esp-nimble-cpp, NimBLE-Arduino contributors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -16,14 +16,14 @@
  */
 
 #include "NimBLEUtils.h"
-#if CONFIG_BT_NIMBLE_ENABLED
+#if CONFIG_BT_ENABLED
 
 # include "NimBLEAddress.h"
 # include "NimBLELog.h"
 
-# ifdef USING_NIMBLE_ARDUINO_HEADERS
+#ifdef USING_NIMBLE_ARDUINO_HEADERS
 #  include "nimble/nimble/host/include/host/ble_hs.h"
-# else
+#else
 #  include "host/ble_hs.h"
 # endif
 
@@ -35,42 +35,53 @@
 # include <stdlib.h>
 # include <climits>
 
-# ifndef MYNEWT_VAL_NIMBLE_CPP_ENABLE_RETURN_CODE_TEXT
-#  ifdef CONFIG_NIMBLE_CPP_ENABLE_RETURN_CODE_TEXT
-#   define MYNEWT_VAL_NIMBLE_CPP_ENABLE_RETURN_CODE_TEXT CONFIG_NIMBLE_CPP_ENABLE_RETURN_CODE_TEXT
-#  else
-#   define MYNEWT_VAL_NIMBLE_CPP_ENABLE_RETURN_CODE_TEXT (0)
+# if defined INC_FREERTOS_H
+#  ifndef CONFIG_NIMBLE_CPP_FREERTOS_TASK_BLOCK_BIT
+#   define CONFIG_NIMBLE_CPP_FREERTOS_TASK_BLOCK_BIT 31
 #  endif
-# endif
-
-# ifndef MYNEWT_VAL_NIMBLE_CPP_ENABLE_GAP_EVENT_CODE_TEXT
-#  ifdef CONFIG_NIMBLE_CPP_ENABLE_GAP_EVENT_CODE_TEXT
-#   define MYNEWT_VAL_NIMBLE_CPP_ENABLE_GAP_EVENT_CODE_TEXT CONFIG_NIMBLE_CPP_ENABLE_GAP_EVENT_CODE_TEXT
-#  else
-#   define MYNEWT_VAL_NIMBLE_CPP_ENABLE_GAP_EVENT_CODE_TEXT (0)
-#  endif
-# endif
-
-# ifndef MYNEWT_VAL_NIMBLE_CPP_ENABLE_ADVERTISEMENT_TYPE_TEXT
-#  ifdef CONFIG_NIMBLE_CPP_ENABLE_ADVERTISEMENT_TYPE_TEXT
-#   define MYNEWT_VAL_NIMBLE_CPP_ENABLE_ADVERTISEMENT_TYPE_TEXT CONFIG_NIMBLE_CPP_ENABLE_ADVERTISEMENT_TYPE_TEXT
-#  else
-#   define MYNEWT_VAL_NIMBLE_CPP_ENABLE_ADVERTISEMENT_TYPE_TEXT (0)
-#  endif
+constexpr uint32_t TASK_BLOCK_BIT = (1 << CONFIG_NIMBLE_CPP_FREERTOS_TASK_BLOCK_BIT);
 # endif
 
 static const char* LOG_TAG = "NimBLEUtils";
 
-std::vector<NimBLEUtils::TaskSemEntry*> NimBLEUtils::m_taskSemEntries{};
-
 /**
- * @brief Construct a NimBLEUtils::TaskData instance.
+ * @brief Construct a NimBLETaskData instance.
  * @param [in] pInstance An instance of the class that will be waiting.
  * @param [in] flags General purpose flags for the caller.
  * @param [in] buf A buffer for data.
  */
-NimBLEUtils::TaskData::TaskData(void* pInstance, int flags, void* buf)
-    : m_pInstance{pInstance}, m_flags{flags}, m_pBuf{buf} {}
+NimBLETaskData::NimBLETaskData(void* pInstance, int flags, void* buf)
+    : m_pInstance{pInstance},
+      m_flags{flags},
+      m_pBuf{buf}
+# if defined INC_FREERTOS_H
+      ,
+      m_pHandle{xTaskGetCurrentTaskHandle()} {
+}
+# else
+{
+    ble_npl_sem* sem = new ble_npl_sem;
+    if (ble_npl_sem_init(sem, 0) != BLE_NPL_OK) {
+        NIMBLE_LOGE(LOG_TAG, "Failed to init semaphore");
+        delete sem;
+        m_pHandle = nullptr;
+    } else {
+        m_pHandle = sem;
+    }
+}
+# endif
+
+/**
+ * @brief Destructor.
+ */
+NimBLETaskData::~NimBLETaskData() {
+# if !defined INC_FREERTOS_H
+    if (m_pHandle != nullptr) {
+        ble_npl_sem_deinit(static_cast<ble_npl_sem*>(m_pHandle));
+        delete static_cast<ble_npl_sem*>(m_pHandle);
+    }
+# endif
+}
 
 /**
  * @brief Blocks the calling task until released or timeout.
@@ -78,7 +89,7 @@ NimBLEUtils::TaskData::TaskData(void* pInstance, int flags, void* buf)
  * @param [in] timeout The time to wait in milliseconds.
  * @return True if the task completed, false if the timeout was reached.
  */
-bool NimBLEUtils::taskWait(const TaskData& taskData, uint32_t timeout) {
+bool NimBLEUtils::taskWait(const NimBLETaskData& taskData, uint32_t timeout) {
     ble_npl_time_t ticks;
     if (timeout == BLE_NPL_TIME_FOREVER) {
         ticks = BLE_NPL_TIME_FOREVER;
@@ -86,33 +97,18 @@ bool NimBLEUtils::taskWait(const TaskData& taskData, uint32_t timeout) {
         ble_npl_time_ms_to_ticks(timeout, &ticks);
     }
 
-    // find a semaphore that is not currently in use, or create a new one
-    for (auto& entry : m_taskSemEntries) {
-        if (!entry->inUse) {
-            taskData.m_pSem = entry;
-            break;
-        }
+# if defined INC_FREERTOS_H
+    uint32_t notificationValue;
+    xTaskNotifyWait(0, TASK_BLOCK_BIT, &notificationValue, 0);
+    if (notificationValue & TASK_BLOCK_BIT) {
+        return true;
     }
 
-    if (taskData.m_pSem == nullptr) {
-        auto* sem = new ble_npl_sem;
-        if (ble_npl_sem_init(sem, 0) != BLE_NPL_OK) {
-            NIMBLE_LOGE(LOG_TAG, "Failed to initialize semaphore for taskWait");
-            delete sem;
-            return false;
-        }
+    return xTaskNotifyWait(0, TASK_BLOCK_BIT, nullptr, ticks) == pdTRUE;
 
-        TaskSemEntry* entry = new TaskSemEntry;
-        entry->sem          = sem;
-        entry->inUse        = true;
-        m_taskSemEntries.push_back(entry);
-        taskData.m_pSem = entry;
-        NIMBLE_LOGD(LOG_TAG, "Created new semaphore for taskWait, total semaphores: %d\n", (int)m_taskSemEntries.size());
-    }
-
-    NIMBLE_LOGD(LOG_TAG, "Task waiting with timeout %" PRIu32 "ms", timeout);
-    taskData.m_pSem->inUse = true;
-    return ble_npl_sem_pend(taskData.m_pSem->sem, ticks) == BLE_NPL_OK;
+# else
+    return ble_npl_sem_pend(static_cast<ble_npl_sem*>(taskData.m_pHandle), ticks) == BLE_NPL_OK;
+# endif
 } // taskWait
 
 /**
@@ -120,35 +116,16 @@ bool NimBLEUtils::taskWait(const TaskData& taskData, uint32_t timeout) {
  * @param [in] taskData A pointer to the task data structure.
  * @param [in] flags A return value to set in the task data structure.
  */
-void NimBLEUtils::taskRelease(const TaskData& taskData, int flags) {
+void NimBLEUtils::taskRelease(const NimBLETaskData& taskData, int flags) {
     taskData.m_flags = flags;
-    if (taskData.m_pSem == nullptr) {
-        NIMBLE_LOGE(LOG_TAG, "taskRelease called with null semaphore");
-        return;
-    }
-
-    taskData.m_pSem->inUse = false;
-    auto rc = ble_npl_sem_release(taskData.m_pSem->sem);
-    if (rc != BLE_NPL_OK) {
-        NIMBLE_LOGE(LOG_TAG, "Failed to release semaphore: rc=%d %s", rc, returnCodeToString(rc));
-        return;
+    if (taskData.m_pHandle != nullptr) {
+# if defined INC_FREERTOS_H
+        xTaskNotify(static_cast<TaskHandle_t>(taskData.m_pHandle), TASK_BLOCK_BIT, eSetBits);
+# else
+        ble_npl_sem_release(static_cast<ble_npl_sem*>(taskData.m_pHandle));
+# endif
     }
 } // taskRelease
-
-/**
- * @brief Deletes all semaphores used for task waiting.
- * @details This should be called when the NimBLE stack is deinitialized to clean up any resources used by waiting tasks.
- */
-void NimBLEUtils::deleteTaskSems() {
-    for (auto& entry : m_taskSemEntries) {
-        ble_npl_sem_release(entry->sem);
-        ble_npl_time_delay(10); // give time for any pending tasks to be released
-        ble_npl_sem_deinit(entry->sem);
-        delete entry->sem;
-        delete entry;
-    }
-    m_taskSemEntries.clear();
-}
 
 /**
  * @brief Converts a return code from the NimBLE stack to a text string.
@@ -156,7 +133,7 @@ void NimBLEUtils::deleteTaskSems() {
  * @return A string representation of the return code.
  */
 const char* NimBLEUtils::returnCodeToString(int rc) {
-# if MYNEWT_VAL(NIMBLE_CPP_ENABLE_RETURN_CODE_TEXT)
+# if defined(CONFIG_NIMBLE_CPP_ENABLE_RETURN_CODE_TEXT)
     switch (rc) {
         case 0:
             return "SUCCESS";
@@ -439,10 +416,10 @@ const char* NimBLEUtils::returnCodeToString(int rc) {
         default:
             return "Unknown";
     }
-# else  // MYNEWT_VAL(NIMBLE_CPP_ENABLE_RETURN_CODE_TEXT)
+# else  // #if defined(CONFIG_NIMBLE_CPP_ENABLE_RETURN_CODE_TEXT)
     (void)rc;
     return "";
-# endif // MYNEWT_VAL(NIMBLE_CPP_ENABLE_RETURN_CODE_TEXT)
+# endif // #if defined(CONFIG_NIMBLE_CPP_ENABLE_RETURN_CODE_TEXT)
 }
 
 /**
@@ -451,7 +428,7 @@ const char* NimBLEUtils::returnCodeToString(int rc) {
  * @return A string representation of the advertising flags.
  */
 const char* NimBLEUtils::advTypeToString(uint8_t advType) {
-# if MYNEWT_VAL(NIMBLE_CPP_ENABLE_ADVERTISEMENT_TYPE_TEXT)
+# if defined(CONFIG_NIMBLE_CPP_ENABLE_ADVERTISEMENT_TYPE_TEXT)
     switch (advType) {
         case BLE_HCI_ADV_TYPE_ADV_IND: // 0
             return "Undirected - Connectable / Scannable";
@@ -466,10 +443,10 @@ const char* NimBLEUtils::advTypeToString(uint8_t advType) {
         default:
             return "Unknown flag";
     }
-# else  // MYNEWT_VAL(NIMBLE_CPP_ENABLE_ADVERTISEMENT_TYPE_TEXT)
+# else  // #if defined(CONFIG_NIMBLE_CPP_ENABLE_ADVERTISEMENT_TYPE_TEXT)
     (void)advType;
     return "";
-# endif // MYNEWT_VAL(NIMBLE_CPP_ENABLE_ADVERTISEMENT_TYPE_TEXT)
+# endif // #if defined(CONFIG_NIMBLE_CPP_ENABLE_ADVERTISEMENT_TYPE_TEXT)
 } // adFlagsToString
 
 /**
@@ -478,7 +455,7 @@ const char* NimBLEUtils::advTypeToString(uint8_t advType) {
  * @return A string representation of the event type.
  */
 const char* NimBLEUtils::gapEventToString(uint8_t eventType) {
-# if MYNEWT_VAL(NIMBLE_CPP_ENABLE_GAP_EVENT_CODE_TEXT)
+# if defined(CONFIG_NIMBLE_CPP_ENABLE_GAP_EVENT_CODE_TEXT)
     switch (eventType) {
         case BLE_GAP_EVENT_CONNECT: // 0
             return "BLE_GAP_EVENT_CONNECT ";
@@ -537,22 +514,14 @@ const char* NimBLEUtils::gapEventToString(uint8_t eventType) {
             return "BLE_GAP_EVENT_PARING_COMPLETE";
         case BLE_GAP_EVENT_SUBRATE_CHANGE: // 28
             return "BLE_GAP_EVENT_SUBRATE_CHANGE";
-#   ifdef BLE_GAP_EVENT_VS_HCI
         case BLE_GAP_EVENT_VS_HCI: // 29
             return "BLE_GAP_EVENT_VS_HCI";
-#   endif
-#   ifdef BLE_GAP_EVENT_REATTEMPT_COUNT
         case BLE_GAP_EVENT_REATTEMPT_COUNT: // 31
             return "BLE_GAP_EVENT_REATTEMPT_COUNT";
-#   endif
-#   ifdef BLE_GAP_EVENT_AUTHORIZE
         case BLE_GAP_EVENT_AUTHORIZE: // 32
             return "BLE_GAP_EVENT_AUTHORIZE";
-#   endif
-#   ifdef BLE_GAP_EVENT_TEST_UPDATE
         case BLE_GAP_EVENT_TEST_UPDATE: // 33
             return "BLE_GAP_EVENT_TEST_UPDATE";
-#   endif
 #   ifdef BLE_GAP_EVENT_DATA_LEN_CHG
         case BLE_GAP_EVENT_DATA_LEN_CHG: // 34
             return "BLE_GAP_EVENT_DATA_LEN_CHG";
@@ -566,10 +535,10 @@ const char* NimBLEUtils::gapEventToString(uint8_t eventType) {
             NIMBLE_LOGD(LOG_TAG, "Unknown event type %d 0x%.2x", eventType, eventType);
             return "Unknown event type";
     }
-# else  // MYNEWT_VAL(NIMBLE_CPP_ENABLE_GAP_EVENT_CODE_TEXT)
+# else  // #if defined(CONFIG_NIMBLE_CPP_ENABLE_GAP_EVENT_CODE_TEXT)
     (void)eventType;
     return "";
-# endif // MYNEWT_VAL(NIMBLE_CPP_ENABLE_GAP_EVENT_CODE_TEXT)
+# endif // #if defined(CONFIG_NIMBLE_CPP_ENABLE_GAP_EVENT_CODE_TEXT)
 } // gapEventToString
 
 /**
@@ -607,4 +576,4 @@ NimBLEAddress NimBLEUtils::generateAddr(bool nrpa) {
     return NimBLEAddress{addr};
 } // generateAddr
 
-#endif // CONFIG_BT_NIMBLE_ENABLED
+#endif // CONFIG_BT_ENABLED

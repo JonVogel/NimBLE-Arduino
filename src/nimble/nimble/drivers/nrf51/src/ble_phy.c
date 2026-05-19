@@ -1,5 +1,3 @@
-#if defined(ARDUINO_ARCH_NRF5) && defined(NRF51)
-
 /*
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -19,10 +17,12 @@
  * under the License.
  */
 
+#if defined(ARDUINO_ARCH_NRF5) && defined(NRF51)
+
 #include <stdint.h>
 #include <string.h>
 #include <assert.h>
-#include "syscfg/syscfg.h"
+#include "nimble/porting/nimble/include/syscfg/syscfg.h"
 #include "nimble/porting/nimble/include/os/os.h"
 /* Keep os_cputime explicitly to enable build on non-Mynewt platforms */
 #include "nimble/porting/nimble/include/os/os_cputime.h"
@@ -47,10 +47,6 @@
 
 #if MYNEWT_VAL(BLE_LL_CFG_FEAT_LE_CODED_PHY)
 #error LE Coded PHY cannot be enabled on nRF51
-#endif
-
-#ifndef min
-#define min(a, b) ((a) < (b) ? (a) : (b))
 #endif
 
 static uint32_t
@@ -1509,7 +1505,7 @@ ble_phy_resolv_list_disable(void)
 void
 ble_phy_rfclk_enable(void)
 {
-#if MYNEWT || defined(ARDUINO)
+#if MYNEWT || ARDUINO
     nrf51_clock_hfxo_request();
 #else
     NRF_CLOCK->TASKS_HFCLKSTART = 1;
@@ -1519,7 +1515,7 @@ ble_phy_rfclk_enable(void)
 void
 ble_phy_rfclk_disable(void)
 {
-#if MYNEWT || defined(ARDUINO)
+#if MYNEWT || ARDUINO
     nrf51_clock_hfxo_release();
 #else
     NRF_CLOCK->TASKS_HFCLKSTOP = 1;

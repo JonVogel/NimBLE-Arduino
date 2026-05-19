@@ -20,7 +20,7 @@
 #include <stddef.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "nimble/porting/nimble/include/nimble/nimble_port.h"
+#include "../../../nimble/include/nimble/nimble_port.h"
 
 static TaskHandle_t host_task_h = NULL;
 
@@ -34,8 +34,8 @@ UBaseType_t nimble_port_freertos_get_hs_hwm(void) {
 #ifdef ESP_PLATFORM
 #include "esp_bt.h"
 
-#ifdef MYNEWT_VAL_NIMBLE_HOST_TASK_PRIORITY
-# define NIMBLE_HOST_TASK_PRIORITY (MYNEWT_VAL(NIMBLE_HOST_TASK_PRIORITY))
+#ifdef CONFIG_BT_NIMBLE_HOST_TASK_PRIORITY
+# define NIMBLE_HOST_TASK_PRIORITY (CONFIG_BT_NIMBLE_HOST_TASK_PRIORITY)
 #else
 # define NIMBLE_HOST_TASK_PRIORITY (configMAX_PRIORITIES - 4)
 #endif
@@ -98,16 +98,19 @@ nimble_port_freertos_deinit(void)
 #else // ESP_PLATFORM
 
 #if NIMBLE_CFG_CONTROLLER
-
-# if MYNEWT_VAL(BLE_LL_CFG_FEAT_LL_EXT_ADV)
-#  define NIMBLE_LL_STACK_SIZE   (MYNEWT_VAL(NIMBLE_CONTROLLER_TASK_STACK_SIZE) / 4) + 30
+# ifdef CONFIG_BT_NIMBLE_LL_TASK_STACK_SIZE
+#  define NIMBLE_LL_STACK_SIZE   (CONFIG_BT_NIMBLE_LL_TASK_STACK_SIZE / 4)
 # else
-#  define NIMBLE_LL_STACK_SIZE   (MYNEWT_VAL(NIMBLE_CONTROLLER_TASK_STACK_SIZE) / 4)
+#  if MYNEWT_VAL(BLE_LL_CFG_FEAT_LL_EXT_ADV)
+#   define NIMBLE_LL_STACK_SIZE   (130)
+#  else
+#   define NIMBLE_LL_STACK_SIZE   (100)
+#  endif
 # endif
 
 // configMAX_PRIORITIES - 1 is Tmr builtin task
-#ifdef MYNEWT_VAL_BLE_LL_TASK_PRIORITY
-# define NIMBLE_LL_TASK_PRIORITY MYNEWT_VAL_BLE_LL_TASK_PRIORITY
+#ifdef CONFIG_BT_NIMBLE_LL_TASK_PRIORITY
+# define NIMBLE_LL_TASK_PRIORITY (CONFIG_BT_NIMBLE_LL_TASK_PRIORITY)
 #else
 # define NIMBLE_LL_TASK_PRIORITY (configMAX_PRIORITIES - 1)
 #endif
@@ -117,8 +120,8 @@ static StaticTask_t ll_task_buffer;
 static TaskHandle_t ll_task_h;
 #endif // NIMBLE_CFG_CONTROLLER
 
-#ifdef MYNEWT_VAL_NIMBLE_HOST_TASK_PRIORITY
-# define NIMBLE_HOST_TASK_PRIORITY (MYNEWT_VAL(NIMBLE_HOST_TASK_PRIORITY))
+#ifdef CONFIG_BT_NIMBLE_HOST_TASK_PRIORITY
+# define NIMBLE_HOST_TASK_PRIORITY (CONFIG_BT_NIMBLE_HOST_TASK_PRIORITY)
 #else
 # define NIMBLE_HOST_TASK_PRIORITY (configMAX_PRIORITIES - 2)
 #endif

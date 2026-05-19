@@ -19,7 +19,7 @@
 
 #include <string.h>
 #include <errno.h>
-#include "syscfg/syscfg.h"
+#include "nimble/porting/nimble/include/syscfg/syscfg.h"
 #include "nimble/porting/nimble/include/os/os.h"
 #include "nimble/nimble/host/include/host/ble_hs_id.h"
 #include "ble_hs_priv.h"
@@ -54,6 +54,9 @@ ble_hs_periodic_sync_free(struct ble_hs_periodic_sync *psync)
     if (psync == NULL) {
         return;
     }
+
+    if((psync->lost_ev).event != NULL)
+        ble_npl_event_deinit(&psync->lost_ev);
 
 #if MYNEWT_VAL(BLE_HS_DEBUG)
     memset(psync, 0xff, sizeof *psync);

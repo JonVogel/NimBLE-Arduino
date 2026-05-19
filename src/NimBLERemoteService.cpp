@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2025 Ryan Powell <ryan@nable-embedded.io> and
+ * Copyright 2020-2026 Ryan Powell <ryan@nable-embedded.io> and
  * esp-nimble-cpp, NimBLE-Arduino contributors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -16,7 +16,7 @@
  */
 
 #include "NimBLERemoteService.h"
-#if CONFIG_BT_NIMBLE_ENABLED && MYNEWT_VAL(BLE_ROLE_CENTRAL)
+#if CONFIG_BT_ENABLED && CONFIG_BT_NIMBLE_ROLE_CENTRAL
 
 # include "NimBLERemoteCharacteristic.h"
 # include "NimBLEClient.h"
@@ -75,7 +75,7 @@ NimBLERemoteCharacteristic* NimBLERemoteService::getCharacteristic(const char* u
  */
 NimBLERemoteCharacteristic* NimBLERemoteService::getCharacteristic(const NimBLEUUID& uuid) const {
     NIMBLE_LOGD(LOG_TAG, ">> getCharacteristic: uuid: %s", uuid.toString().c_str());
-    NimBLERemoteCharacteristic* pChar = nullptr;
+    NimBLERemoteCharacteristic* pChar     = nullptr;
 
     for (const auto& it : m_vChars) {
         if (it->getUUID() == uuid) {
@@ -136,7 +136,7 @@ int NimBLERemoteService::characteristicDiscCB(uint16_t              conn_handle,
                 "Characteristic Discovery >> status: %d handle: %d",
                 error->status,
                 (error->status == 0) ? chr->def_handle : -1);
-    auto       pTaskData = (NimBLEUtils::TaskData*)arg;
+    auto       pTaskData = (NimBLETaskData*)arg;
     const auto pSvc      = (NimBLERemoteService*)pTaskData->m_pInstance;
 
     if (error->status == BLE_HS_ENOTCONN) {
@@ -178,8 +178,8 @@ int NimBLERemoteService::characteristicDiscCB(uint16_t              conn_handle,
  */
 bool NimBLERemoteService::retrieveCharacteristics(const NimBLEUUID* uuidFilter, NimBLERemoteCharacteristic** ppChar) const {
     NIMBLE_LOGD(LOG_TAG, ">> retrieveCharacteristics()");
-    int                   rc = 0;
-    NimBLEUtils::TaskData taskData(const_cast<NimBLERemoteService*>(this));
+    int            rc = 0;
+    NimBLETaskData taskData(const_cast<NimBLERemoteService*>(this));
 
     if (uuidFilter == nullptr) {
         rc = ble_gattc_disc_all_chrs(m_pClient->getConnHandle(),
@@ -302,4 +302,4 @@ std::string NimBLERemoteService::toString() const {
     return res;
 } // toString
 
-#endif // CONFIG_BT_NIMBLE_ENABLED && MYNEWT_VAL(BLE_ROLE_CENTRAL)
+#endif // CONFIG_BT_ENABLED && CONFIG_BT_NIMBLE_ROLE_CENTRAL

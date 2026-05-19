@@ -17,7 +17,7 @@
  * under the License.
  */
 
-#include "syscfg/syscfg.h"
+#include "nimble/porting/nimble/include/syscfg/syscfg.h"
 #include "nimble/porting/nimble/include/os/os_mbuf.h"
 #include "nimble/nimble/host/include/host/ble_l2cap.h"
 
@@ -53,5 +53,6 @@ ble_eatt_get_available_chan_cid(uint16_t conn_handle, uint8_t op)
 {
     return BLE_L2CAP_CID_ATT;
 }
+
 #endif
 #endif

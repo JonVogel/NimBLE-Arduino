@@ -20,7 +20,7 @@
 #ifndef H_NIMBLE_OPT_AUTO_
 #define H_NIMBLE_OPT_AUTO_
 
-#include "syscfg/syscfg.h"
+#include "nimble/porting/nimble/include/syscfg/syscfg.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -78,12 +78,16 @@ extern "C" {
     (MYNEWT_VAL(BLE_GATT_READ_MULT))
 
 #undef NIMBLE_BLE_ATT_CLT_READ_MULT_VAR
-#define NIMBLE_BLE_ATT_CLT_READ_MULT_VAR            \
+#define NIMBLE_BLE_ATT_CLT_READ_MULT_VAR        \
     (MYNEWT_VAL(BLE_GATT_READ_MULT_VAR))
 
 #undef NIMBLE_BLE_ATT_CLT_READ_GROUP_TYPE
 #define NIMBLE_BLE_ATT_CLT_READ_GROUP_TYPE      \
     (MYNEWT_VAL(BLE_GATT_DISC_ALL_SVCS))
+
+#undef NIMBLE_BLE_ATT_CLT_SIGNED_WRITE
+#define NIMBLE_BLE_ATT_CLT_SIGNED_WRITE         \
+    (MYNEWT_VAL(BLE_GATT_SIGNED_WRITE))
 
 #undef NIMBLE_BLE_ATT_CLT_WRITE
 #define NIMBLE_BLE_ATT_CLT_WRITE                \
@@ -110,8 +114,9 @@ extern "C" {
     (MYNEWT_VAL(BLE_GATT_INDICATE))
 
 #undef NIMBLE_BLE_ATT_CLT_NOTIFY_MULT
-#define NIMBLE_BLE_ATT_CLT_NOTIFY_MULT          \
+#define NIMBLE_BLE_ATT_CLT_NOTIFY_MULT         \
     (MYNEWT_VAL(BLE_GATT_NOTIFY_MULTIPLE))
+
 /** Security manager settings. */
 
 #undef NIMBLE_BLE_SM

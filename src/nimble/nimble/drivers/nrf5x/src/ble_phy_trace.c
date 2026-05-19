@@ -1,5 +1,3 @@
-#if defined(ARDUINO_ARCH_NRF5) && (defined(NRF52_SERIES))
-
 /*
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -19,8 +17,10 @@
  * under the License.
  */
 
+#if defined(ARDUINO_ARCH_NRF5) && (defined(NRF52_SERIES) || defined(NRF53_SERIES))
+
 #include <stdint.h>
-#include "syscfg/syscfg.h"
+#include "nimble/porting/nimble/include/syscfg/syscfg.h"
 #include "nimble/porting/nimble/include/os/os_trace_api.h"
 
 #if MYNEWT_VAL(BLE_PHY_SYSVIEW)
@@ -45,4 +45,4 @@ ble_phy_trace_init(void)
 }
 #endif
 
-#endif /* ARDUINO_ARCH_NRF5 && NRF52_SERIES */
+#endif /* defined(ARDUINO_ARCH_NRF5) && (defined(NRF52_SERIES) || defined(NRF53_SERIES)) */

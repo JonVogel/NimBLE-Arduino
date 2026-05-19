@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2025 Ryan Powell <ryan@nable-embedded.io> and
+ * Copyright 2020-2026 Ryan Powell <ryan@nable-embedded.io> and
  * esp-nimble-cpp, NimBLE-Arduino contributors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -19,10 +19,10 @@
 #define NIMBLE_CPP_VERSION_H_
 
 /** @brief NimBLE-Arduino library major version number. */
-#define NIMBLE_CPP_VERSION_MAJOR 3
+#define NIMBLE_CPP_VERSION_MAJOR 2
 
 /** @brief NimBLE-Arduino library minor version number. */
-#define NIMBLE_CPP_VERSION_MINOR 0
+#define NIMBLE_CPP_VERSION_MINOR 5
 
 /** @brief NimBLE-Arduino library patch version number. */
 #define NIMBLE_CPP_VERSION_PATCH 0
@@ -58,7 +58,7 @@
  * @details Include the leading '-' when defined, for example: "-beta.1"
  */
 #ifndef NIMBLE_CPP_VERSION_PRERELEASE
-# define NIMBLE_CPP_VERSION_PRERELEASE "-dev"
+# define NIMBLE_CPP_VERSION_PRERELEASE ""
 #endif
 
 /**

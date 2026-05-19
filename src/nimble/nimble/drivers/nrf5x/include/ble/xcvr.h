@@ -17,6 +17,8 @@
  * under the License.
  */
 
+#if defined(ARDUINO_ARCH_NRF5) && (defined(NRF52_SERIES) || defined(NRF53_SERIES))
+
 #ifndef H_BLE_XCVR_
 #define H_BLE_XCVR_
 
@@ -24,7 +26,7 @@
 extern "C" {
 #endif
 
-#include <syscfg/syscfg.h>
+#include <nimble/porting/nimble/include/syscfg/syscfg.h>
 
 #define XCVR_RX_RADIO_RAMPUP_USECS  (40)
 #define XCVR_TX_RADIO_RAMPUP_USECS  (40)
@@ -59,3 +61,4 @@ extern "C" {
 #endif
 
 #endif /* H_BLE_XCVR_ */
+#endif /* defined(ARDUINO_ARCH_NRF5) && (defined(NRF52_SERIES) || defined(NRF53_SERIES)) */

@@ -51,6 +51,7 @@ All notable changes to this project will be documented in this file.
 ## Added
 - `NimBLEConnInfo::toString` method to get a string representation of the connection information for logging/debugging purposes.
 
+
 ## [2.3.8] 2026-03-02
 
 ## Fixed

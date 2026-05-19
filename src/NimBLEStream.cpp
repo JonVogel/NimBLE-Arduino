@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2025 Ryan Powell <ryan@nable-embedded.io> and
+ * Copyright 2020-2026 Ryan Powell <ryan@nable-embedded.io> and
  * esp-nimble-cpp, NimBLE-Arduino contributors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -16,7 +16,7 @@
  */
 
 #include "NimBLEStream.h"
-#if CONFIG_BT_NIMBLE_ENABLED && (MYNEWT_VAL(BLE_ROLE_PERIPHERAL) || MYNEWT_VAL(BLE_ROLE_CENTRAL))
+#if CONFIG_BT_NIMBLE_ENABLED && (CONFIG_BT_NIMBLE_ROLE_PERIPHERAL || CONFIG_BT_NIMBLE_ROLE_CENTRAL)
 
 # include "NimBLEDevice.h"
 # include "NimBLELog.h"
@@ -215,7 +215,7 @@ struct NimBLEStream::ByteRingBuffer {
 };
 
 // Stub Print/Stream implementations when Arduino not available
-# if !NIMBLE_CPP_ARDUINO_STRING_AVAILABLE
+# ifndef NIMBLE_CPP_ARDUINO_STRING_AVAILABLE
 #  include <cstring>
 
 size_t Print::print(const char* s) {
@@ -522,7 +522,7 @@ size_t NimBLEStream::pushRx(const uint8_t* data, size_t len) {
     return m_rxBuf->write(data, len);
 }
 
-# if MYNEWT_VAL(BLE_ROLE_PERIPHERAL)
+# if CONFIG_BT_NIMBLE_ROLE_PERIPHERAL
 /**
  * @brief Initialize the NimBLEStreamServer with an existing characteristic.
  * @param pChr Pointer to the existing NimBLECharacteristic to use for the stream.
@@ -608,8 +608,6 @@ bool NimBLEStreamServer::begin(
         return false;
     }
 
-    m_deleteSvcOnEnd = true; // mark service for deletion on end since we created it here
-
     // Create characteristic with notify + write properties for bidirectional stream
     uint32_t props = 0;
     if (txBufSize > 0) {
@@ -631,6 +629,8 @@ bool NimBLEStreamServer::begin(
         NIMBLE_LOGE(LOG_TAG, "Failed to create characteristic");
         goto error;
     }
+
+    m_deleteSvcOnEnd = true; // mark service for deletion on end since we created it here
 
     if (!begin(pChr, txBufSize, rxBufSize)) {
         NIMBLE_LOGE(LOG_TAG, "Failed to initialize stream with characteristic");
@@ -683,7 +683,7 @@ size_t NimBLEStreamServer::write(const uint8_t* data, size_t len) {
         return 0;
     }
 
-#  if MYNEWT_VAL(NIMBLE_CPP_LOG_LEVEL) >= 4
+#  if CONFIG_NIMBLE_CPP_LOG_LEVEL >= 4
     // Skip server gap events to avoid log recursion
     static const char filterStr[] = "handleGapEvent";
     constexpr size_t  filterLen   = sizeof(filterStr) - 1;
@@ -872,9 +872,9 @@ void NimBLEStreamServer::ChrCallbacks::onStatus(NimBLECharacteristic* pChr, NimB
     }
 }
 
-# endif // MYNEWT_VAL(BLE_ROLE_PERIPHERAL)
+# endif // CONFIG_BT_NIMBLE_ROLE_PERIPHERAL
 
-# if MYNEWT_VAL(BLE_ROLE_CENTRAL)
+# if CONFIG_BT_NIMBLE_ROLE_CENTRAL
 /**
  * @brief Initialize the NimBLEStreamClient, setting up the remote characteristic and subscribing to notifications if requested.
  * @param pChr Pointer to the remote characteristic to use for streaming.
@@ -1063,5 +1063,5 @@ void NimBLEStreamClient::notifyCallback(NimBLERemoteCharacteristic* pChar, uint8
         m_userNotifyCallback(pChar, pData, len, isNotify);
     }
 }
-# endif // MYNEWT_VAL(BLE_ROLE_CENTRAL)
-#endif  // CONFIG_BT_NIMBLE_ENABLED && (MYNEWT_VAL(BLE_ROLE_PERIPHERAL) || MYNEWT_VAL(BLE_ROLE_CENTRAL))
+# endif // CONFIG_BT_NIMBLE_ROLE_CENTRAL
+#endif  // CONFIG_BT_NIMBLE_ENABLED && (CONFIG_BT_NIMBLE_ROLE_PERIPHERAL || CONFIG_BT_NIMBLE_ROLE_CENTRAL)
